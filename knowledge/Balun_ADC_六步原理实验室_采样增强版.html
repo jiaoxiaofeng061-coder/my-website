@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADC 前端 · 巴伦原理实验室 · 六步教学版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#203047;font:15px/1.65 'Microsoft YaHei','Noto Sans CJK SC',sans-serif}main{max-width:1200px;margin:auto;padding:26px}h1{font-size:30px;margin:0}h2{font-size:19px;margin:0 0 12px}small,p{color:#63748a}.panel{background:white;border:1px solid #dce4ee;border-radius:14px;padding:20px;margin:16px 0}.tabs,.controls,.metrics{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,select,input[type=number]{border:1px solid #ccd7e4;background:white;color:#203047;padding:9px 13px;border-radius:8px;font:inherit}button{cursor:pointer}button.active{background:#203d65;color:white;border-color:#203d65}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #7855c7;outline-offset:2px}.tabs button{flex:1;min-width:145px;padding:12px 10px;white-space:nowrap}label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}input{accent-color:#7855c7}input[type=range]{width:150px}input:disabled{opacity:.45}.metrics{align-items:stretch;margin-top:14px}.metrics>div{flex:1;min-width:128px;background:#f5f7fb;border-radius:9px;padding:12px}.metrics b{display:block;font-size:25px;font-variant-numeric:tabular-nums;line-height:1.4}.metrics small{font-size:12px;display:block}.cols{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;align-items:start}.cols>.panel{margin:0 0 16px}svg{width:100%;height:auto;display:block}svg text{font-family:inherit}.note{border-left:4px solid #7855c7;padding:9px 14px;background:#f6f3fc;border-radius:0 6px 6px 0}.note b{color:#48347b}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin:0 0 14px}.legend span{white-space:nowrap}.controls{row-gap:12px}.muted{font-size:13px;color:#63748a}.stageMark{font-size:12px;color:#7855c7;font-weight:600;letter-spacing:.06em}.readout{background:#f5f7fb;padding:12px;border-radius:8px;margin:12px 0}.formula{font-size:14px;color:#344760;line-height:1.8;margin-bottom:4px}.warn{color:#a44515}.ok{color:#087b68}.nav{margin-left:auto;display:flex;gap:8px}.smallbtn{padding:6px 12px}button:disabled{opacity:.4;cursor:default}[hidden]{display:none!important}@media(max-width:750px){main{padding:12px}.cols{grid-template-columns:1fr}.panel{padding:12px}.tabs button{min-width:135px}h1{font-size:24px}.nav{margin-left:0}input[type=range]{width:120px}}
+
+.adcIntro{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 14px}.adcIntro h2{margin:0}.adcState{padding:6px 12px;border:1px solid #cbd7e8;border-radius:7px;font-weight:600;font-size:14px}.adcState.track{background:#e6f4f2;color:#087b68;border-color:#b9dfd7}.adcState.hold{background:#eee9fa;color:#6143ae;border-color:#dcd0f4}.adcTools{background:#f5f7fb;border-radius:9px;padding:10px 12px;margin:12px 0}.adcSubheading{font-size:16px;margin:20px 0 6px}.adcSvg{border:1px solid #e2e8f0;border-radius:10px;background:#fff}.adcNumbers{margin:10px 0 14px}.adcNumbers b{font-size:21px}.adcGuide{margin:10px 0 16px;color:#344760}.adcGuide strong{color:#203d65}.adcScope{margin-top:8px}.adcScroll{overflow-x:auto}.adcScroll>svg{min-width:680px} .adcNote{font-size:13px;color:#63748a;margin:8px 0 0}@media(max-width:750px){.adcScroll>svg{min-width:700px}.adcNumbers>div{min-width:125px}}
+</style></head><body><main>
+<small>硬件设计 / 模拟前端 / 交互实验</small><h1>从单端信号到 ADC 差分采样</h1><p>六个递进实验：先看电压如何感应，再看电流如何闭合，最后建立共模参考并采样。</p>
+<div class="tabs" id="tabs" role="group" aria-label="教学场景"></div>
+<section class="panel"><div class="stageMark" id="stageMark"></div><h2 id="heading"></h2><div id="explain" class="note"></div><svg id="circuit" viewBox="0 0 1000 375" role="img" aria-label="动态巴伦电路"></svg><div class="legend" id="legend"></div><div class="controls"><button id="play">暂停</button><button id="step">单步 +15°</button><label>相位 <input id="phase" type="range" min="0" max="360" value="45"><b id="ph"></b></label><label>速度 <select id="speed"><option value="30">慢速</option><option value="75" selected>正常</option><option value="150">快速</option></select></label><div class="nav"><button class="smallbtn" id="prev">← 上一步</button><button class="smallbtn" id="next">下一步 →</button></div></div></section>
+<section class="panel"><h2 id="metricHeading">实时电压实验</h2><div class="controls"><label>初级 Vpp <input id="amp" type="range" min="0.2" max="4" step="0.1" value="2"><b id="av"></b></label><label>次级 / 初级匝数比 <select id="ratio"><option>0.5</option><option selected>1</option><option>2</option></select></label><label id="cmControl">偏置 VCM <input id="cm" type="range" min="0" max="3" step="0.1" value="1.5"><b id="cv"></b></label><label id="referenceControl" hidden>接地方式 <select id="reference"><option value="one">N 端直接接地</option><option value="sym">对称电阻接地</option></select></label></div><div class="metrics" id="metrics"></div><p id="metricNote" class="muted" style="margin-bottom:0"></p></section>
+<section class="panel" id="adcPanel" hidden>
+<div class="adcIntro"><h2>ADC 内部放大实验 · 跟踪 / 保持 / 量化</h2><span id="adcState" class="adcState"></span></div>
+<div class="note"><b>第 04 步只有连续的模拟信号；第 06 步需要在特定时刻把电压存下来。</b><br>观察两路采样开关：闭合时，输入通过开关电阻给电容充放电；断开时，电容保持上一时刻电压，ADC 对保持的差分电压量化。</div>
+<div class="controls adcTools"><button id="jumpTrack">观察跟踪</button><button id="jumpHold">观察保持</button><button id="jumpEdge">下一次采样沿 →</button><span class="muted" id="clockPhase"></span></div>
+<div class="adcScroll"><svg id="adcInside" class="adcSvg" viewBox="0 0 1000 365" role="img" aria-label="ADC 内部差分采样开关、电容充放电、差分保持和量化动态示意"></svg></div>
+<div class="legend" style="margin:10px 0 0"><span style="color:#078c88">● P 输入</span><span style="color:#d13b79">● N 输入</span><span style="color:#e68a00">● 采样充放电电流（约定方向）</span><span style="color:#7855c7">● 保持电压</span><span style="color:#2867ce">● 数字输出</span></div>
+<div id="adcGuide" class="adcGuide"></div>
+<div id="adcNumbers" class="metrics adcNumbers"></div>
+<h3 class="adcSubheading">采样过程的同步波形</h3><p class="muted" style="margin:0 0 8px">淡青色为跟踪窗口，白色为保持窗口；竖虚线是采样沿。波形与上方电路、主相位滑块同步滚动。</p>
+<div class="adcScroll"><svg id="adcScope" class="adcSvg adcScope" viewBox="0 0 1000 425" role="img" aria-label="采样时钟、输入与电容差分电压、采样电流及数字码的同步波形"></svg></div>
+<h3 class="adcSubheading">ADC 输入检查与量化参数（教学示例）</h3>
+<div class="controls"><label>差分满量程 Vppd <input id="fs" type="number" min="0.1" step="0.1" value="2" style="width:78px"></label><label>引脚下限 V <input id="lo" type="number" step="0.1" value="0" style="width:78px"></label><label>引脚上限 V <input id="hi" type="number" step="0.1" value="3" style="width:78px"></label></div><div class="readout" id="check"></div>
+<p class="adcNote">模型：每个正弦周期 8 个采样时钟（示例 8 MSPS），跟踪 30°、保持 15°；每路 Ron = 100 Ω、Cs = 100 pF，τ = 10 ns；采用有符号 8 位理想量化，假设缓冲器与量化延迟为零。实际高速 ADC 的输入结构、采样电容、开关、共模和时序可能完全不同。该模型仅用于说明充放电、保持和采样负载，不代表具体器件。</p></section>
+<div class="cols"><section class="panel"><h2 id="levelHeading"></h2><svg id="levels" viewBox="0 0 480 330" role="img" aria-label="电压与电流关系示意"></svg><p id="levelNote" style="margin-bottom:0"></p><div id="formula" class="readout formula"></div></section><section class="panel"><h2 id="waveHeading"></h2><svg id="waves" viewBox="0 0 500 592" role="img" aria-label="同步滚动波形"></svg><p id="waveHelp" style="margin:12px 0 0;font-size:13px"></p></section></div>
+
+<section class="panel" style="margin-top:0"><h2>模型与假设</h2><p class="muted" style="margin:0">理想变压器 + 初级并联励磁电感（示例 10 μH，电气频率 1 MHz），无损耦合，RL = 50 Ω（对称接地时另加两只 1 kΩ 电阻）。动画刻意放慢，粒子表示约定电流方向与相对大小，不表示电子速度。忽略漏感、饱和、绕组寄生及真实 ADC 采样回冲；第 06 步额外采用对称 RC 跟踪保持模型，理想源及巴伦电压不受采样电流扰动。悬浮共模的轨迹只是可能的电压参考，不是实际漂移预测。</p></section>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id), C={p:'#078c88',n:'#d13b79',cm:'#7855c7',d:'#2867ce',in:'#d88a15',im:'#c36b12',i:'#1677db',ink:'#344760',grid:'#dce4ee',mut:'#63748a'};
+const names=['01 电磁感应','02 次级电流','03 悬浮差分','04 中心抽头偏置','05 N 端接地','06 ADC 差分采样'];
+const descriptions=[
+ ['为什么次级开路也有电压？','初级交流电压产生变化的磁通；磁通变化率在次级感应出电压。次级两端没有闭合回路，因此次级电流为零，但 P、N 之间的感应电压依然存在。'],
+ ['为什么接上负载才有次级电流？','接入 50 Ω 差分负载，次级电流在绕组与 RL 之间闭合，正负半周期方向相反。初级也增加相应的反射负载电流。此时先不规定次级对地电压。'],
+ ['有差分电压，为什么对地电压还不确定？','电路和第 02 步相同。现在观察悬浮参考：P、N 可以随着一个共同的电压偏移一起上下移动，差分电压和负载电流不变。下方漂移仅表示一种可能的共模轨迹。'],
+ ['中心抽头接 VCM 改变了什么？','把次级绕组中点接到直流 VCM。P、N 围绕 VCM 反相摆动；改变偏置时，两个对地电压一起移动，差分电压和 RL 电流不变。'],
+ ['有差分电压，就一定是平衡输出吗？','将 N 直接接地，P 承担完整的交流电压。差分仍然存在，但共模跟随信号变化，不再是平衡输出。可切换为对称电阻接地作对照。'],
+ ['ADC 怎样把连续电压变成离散数字？','恢复中心抽头偏置，将 P、N 接入简化的差分采样保持电路。跟踪时两路电容充放电，保持时开关断开，ADC 对保持的 P−N 电压量化。观察额外的瞬态采样电流与数字码的阶梯变化。']
+];
+const R=50, F=1e6, LM=10e-6;
+// The symmetric comparison uses 1 kΩ each; its total differential load is RL || 2R.
+const Rg=1000;
+let mode=0,phase=45,absolutePhase=45,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=0,lastDraw=0;
+const f=v=>Math.abs(v)<.0005?'0.00':v.toFixed(2), sin=a=>Math.sin(a*Math.PI/180),cos=a=>Math.cos(a*Math.PI/180);
+const line=(x,y,X,Y,c=C.ink,w=2,d='')=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${c}" stroke-width="${w}" ${d?'stroke-dasharray="'+d+'"':''}/>`;
+const txt=(x,y,s,c=C.ink,size=14,anchor='middle',weight='normal')=>`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="${anchor}" font-weight="${weight}">${s}</text>`;
+const dot=(x,y,c,r=5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const ground=(x,y)=>line(x,y,x,y+7)+line(x-12,y+7,x+12,y+7)+line(x-8,y+12,x+8,y+12)+line(x-3,y+17,x+3,y+17);
+const path=(d,c,w=2,dash='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${dash?'stroke-dasharray="'+dash+'"':''}/>`;
+const box=(x,y,w,h,fill='#f7f9fc')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="#dce4ee"/>`;
+const resistor=(x,y,h=40,c=C.ink)=>`<rect x="${x-7}" y="${y}" width="14" height="${h}" fill="white" stroke="${c}" stroke-width="1.8"/>`;
+const coilD=(x,dir)=>'M'+x+' 85'+Array.from({length:8},()=>` a8.75 8.75 0 0 ${dir} 0 17.5`).join('');
+const primary='M90 85 H300'+Array.from({length:8},()=> ' a8.75 8.75 0 0 1 0 17.5').join('')+' H90 V85 Z';
+const loopBack=Array.from({length:8},()=> ' a8.75 8.75 0 0 1 0 -17.5').join('');
+const secondary='M400 85 H650 V225 H400'+loopBack+' Z';
+const symLoop='M400 85 H755 V225 H400'+loopBack+' Z';
+const svgNS='http://www.w3.org/2000/svg',cache=new Map();
+function geom(d){if(!cache.has(d)){const el=document.createElementNS(svgNS,'path');el.setAttribute('d',d);cache.set(d,{el,L:el.getTotalLength()});}return cache.get(d)}
+// Offset is the integral of conventional current over the displayed phase. Its derivative reverses with current.
+function flow(d,I,loadPeak,magPeak,color,extraIntegral=0,extraPeak=0){const {el,L}=geom(d);const peak=Math.hypot(loadPeak,magPeak)+extraPeak;if(peak<1e-8)return '';const scale=Math.min(115,Math.max(20,peak*2.8))/peak;const offset=scale*(-loadPeak*cos(absolutePhase)-magPeak*sin(absolutePhase)+extraIntegral);const strength=Math.min(1,Math.abs(I)/peak);const count=Math.ceil(L/33),spacing=L/count;let out='';for(let j=0;j<count;j++){const pos=((j*spacing+offset)%L+L)%L,pt=el.getPointAtLength(pos);out+=`<circle cx="${pt.x}" cy="${pt.y}" r="${2.8+1.7*strength}" fill="${color}" stroke="white" stroke-width=".8" opacity="${.35+.65*strength}"/>`;}return out;}
+function arrow(x,y,dx,dy,color,size=16){return path(`M${x-dx*size} ${y-dy*size} L${x+dx*size} ${y+dy*size} l${-dx*9-dy*6} ${-dy*9+dx*6} m${dx*9+dy*6} ${dy*9-dx*6} l${-dx*9+dy*6} ${-dy*9-dx*6}`,color,3);}
+function setMode(i){mode=Math.max(0,Math.min(5,i));draw();}
+$('tabs').innerHTML=names.map((n,i)=>`<button data-i="${i}" type="button">${n}</button>`).join('');$('tabs').onclick=e=>{if(e.target.dataset.i!==undefined)setMode(+e.target.dataset.i)};$('prev').onclick=()=>setMode(mode-1);$('next').onclick=()=>setMode(mode+1);
+function setPlaying(v){playing=v;$('play').textContent=playing?'暂停':'播放'}setPlaying(playing);$('play').onclick=()=>setPlaying(!playing);$('step').onclick=()=>{setPlaying(false);absolutePhase+=15;phase=(phase+15)%360;draw()};$('phase').oninput=e=>{setPlaying(false);const next=+e.target.value;absolutePhase+=next-phase;phase=next;draw()};document.querySelectorAll('input,select').forEach(e=>{if(e.id!=='phase')e.oninput=draw});
+const RS=100,CS=100e-12, K=2*Math.PI*F*RS*CS, PERIOD=45, TRACK=30, DEG=Math.PI/180;
+function adcModel(peak,B,fs,lo,hi,valid){
+ const particular=a=>peak*(sin(a)-K*cos(a))/(1+K*K);
+ const solve=(a,t,h)=>particular(a)+(h-particular(t))*Math.exp(-(a-t)*DEG/K);
+ const init=[];let h=0;
+ // Establish a periodic steady state; each track window attenuates memory by exp(-TRACK*DEG/K).
+ for(let pass=0;pass<3;pass++){for(let j=0;j<8;j++){const t=j*PERIOD;init[j]=h;h=solve(t+TRACK,t,h);}}
+ const index=t=>((Math.round(t/PERIOD)%8)+8)%8;
+ const capEnd=t=>solve(t+TRACK,t,init[index(t)]);
+ const sampleAt=a=>{const t=Math.floor((a-TRACK+1e-8)/PERIOD)*PERIOD,d=capEnd(t),pinD=peak*sin(t+TRACK),p=B+pinD/2,n=B-pinD/2,ok=valid&&p>=lo-1e-10&&p<=hi+1e-10&&n>=lo-1e-10&&n<=hi+1e-10&&B+d/2>=lo-1e-10&&B+d/2<=hi+1e-10&&B-d/2>=lo-1e-10&&B-d/2<=hi+1e-10;
+ return {a:t+TRACK,d,p:B+d/2,n:B-d/2,pinD,pinOK:ok,clip:valid&&Math.abs(d)>fs/2+1e-10,code:ok?Math.max(-128,Math.min(127,Math.round(d/(fs/2)*128))):null};};
+ const at=a=>{const t=Math.floor((a+1e-8)/PERIOD)*PERIOD,u=Math.max(0,a-t),track=u<TRACK-1e-8,d=peak*sin(a),held=track?solve(a,t,init[index(t)]):capEnd(t),ip=track?(d-held)/2/RS*1000:0;
+ return {track,u,t,d,held,p:B+d/2,n:B-d/2,hp:B+held/2,hn:B-held/2,ip,in:-ip,sample:sampleAt(a)};};
+ return {at,sampleAt};
+}
+function codeText(c){return c===null?'—':(c>0?'+':'')+c;}
+function jumpClock(offset,next=false){setPlaying(false);absolutePhase=Math.floor(absolutePhase/PERIOD)*PERIOD+offset;if(next&&absolutePhase<=phaseBefore+1e-8)absolutePhase+=PERIOD;phase=((absolutePhase%360)+360)%360;draw();}
+let phaseBefore=0;
+$('jumpTrack').onclick=()=>jumpClock(12);$('jumpHold').onclick=()=>jumpClock(37.5);$('jumpEdge').onclick=()=>{phaseBefore=absolutePhase;jumpClock(TRACK,true)};
+function draw(){
+ const A=+$('amp').value/2,B=+$('cm').value,r=+$('ratio').value,open=mode===0,load=!open,floating=mode===2,known=mode>=3,biased=mode===3||mode===5,adc=mode===5,sym=mode===4&&$('reference').value==='sym',one=mode===4&&!sym;
+ const peakD=A*r,imPeak=A/(2*Math.PI*F*LM)*1000,rlPeak=load?peakD/R*1000:0,symPeak=sym?peakD/(2*Rg)*1000:0,ipLoadPeak=r*(rlPeak+symPeak);
+ const drift=a=>{const t=a/216;return 1.3+0.8*Math.sin(.5*t+1)+.4*Math.sin(1.3*t)};
+ const val=a=>{const v=A*sin(a),d=r*v,c=floating?drift(a):biased?B:one?d/2:0,im=-imPeak*cos(a),il=rlPeak*sin(a),ig=symPeak*sin(a),ip=r*(il+ig)+im;return {v,d,c,p:c+d/2,n:c-d/2,phi:-cos(a),im,il,ig,ip}};
+ const q=val(absolutePhase);const fs=+$('fs').value,lo=+$('lo').value,hi=+$('hi').value,valid=Number.isFinite(fs)&&fs>0&&Number.isFinite(lo)&&Number.isFinite(hi)&&lo<hi&&$('fs').value!==''&&$('lo').value!==''&&$('hi').value!=='';
+ const model=adc?adcModel(peakD,B,fs,lo,hi,valid):null, ac=adc?model.at(absolutePhase):null, sample=adc?ac.sample:{d:0,pinOK:false,clip:false,code:null},pinOK=sample.pinOK,clip=sample.clip,code=sample.code;
+ const sampleCode=codeText(code);if(adc)q.ip+=r*ac.ip;
+ $('stageMark').textContent=`STEP ${String(mode+1).padStart(2,'0')} / 06`;$('heading').textContent=names[mode];$('explain').innerHTML='<b>'+descriptions[mode][0]+'</b><br>'+(sym?'两只相等的电阻将 P、N 的平均电压拉到 0 V，两个引脚围绕地反相摆动。差分是平衡的，但负电压可能不适合 ADC。':descriptions[mode][1]);
+ document.querySelectorAll('#tabs button').forEach((e,i)=>{e.classList.toggle('active',i===mode);e.setAttribute('aria-pressed',String(i===mode))});$('prev').disabled=mode===0;$('next').disabled=mode===5;$('phase').value=phase;$('ph').textContent=Math.round(phase)+'°';$('av').textContent=f(A*2)+' V';$('cv').textContent=f(B)+' V';$('cmControl').hidden=!biased;$('referenceControl').hidden=mode!==4;$('adcPanel').hidden=!adc;
+ // Actual circuit changes between teaching stages.
+ let s=box(10,15,200,270)+box(230,15,330,270)+box(580,15,410,270)+txt(110,40,'单端信号源')+txt(395,40,'磁耦合 · 中心抽头')+txt(785,40,open?'次级开路（未接负载）':adc?'差分负载与 ADC':'次级负载与参考');
+ s+=`<circle cx="90" cy="150" r="25" fill="white" stroke="${C.in}" stroke-width="2"/>`+path('M72 150 Q81 132 90 150 T108 150',C.in)+path('M90 125 V85 H300 M90 175 V225 H300',C.ink)+ground(90,225)+txt(110,65,'Vin = '+f(q.v)+' V',C.in);
+ s+=path(coilD(300,1),C.ink,2.5)+path(coilD(400,0),C.ink,2.5)+dot(288,85,C.ink,3)+dot(412,85,C.ink,3)+line(343,80,343,230,C.ink,3)+line(355,80,355,230,C.ink,3);
+ s+=`<rect x="337" y="80" width="24" height="150" rx="3" fill="${C.in}" opacity="${Math.abs(q.phi)*.38}"/>`;
+ if(Math.abs(q.phi)>.01)s+=arrow(349,155,0,q.phi>0?-1:1,C.in,12+Math.abs(q.phi)*42);
+ s+=txt(350,260,'磁通 Φ '+(q.phi>.01?'↑':q.phi<-.01?'↓':'')+' '+f(q.phi)+' (归一化)',C.in,12)+txt(395,278,'匝数比 1 : '+r,C.ink,12);
+ const end=adc?825:sym?755:650;
+ s+=line(400,85,end,85,C.p,3)+line(400,225,end,225,C.n,3)+line(400,155,425,155,C.cm,2)+dot(400,155,C.cm,4)+txt(490,73,known?'P = '+f(q.p)+' V':'P 对地未定',C.p)+txt(490,245,known?'N = '+f(q.n)+' V':'N 对地未定',C.n)+txt(650,65,'Vdiff = '+f(q.d)+' V',C.d,14);
+ if(open){s+=`<circle cx="650" cy="85" r="5" fill="white" stroke="${C.p}" stroke-width="2"/><circle cx="650" cy="225" r="5" fill="white" stroke="${C.n}" stroke-width="2"/>`+txt(686,90,'P',C.p,15)+txt(686,230,'N',C.n,15)+line(720,92,720,218,C.d,1.8,'5 5')+path('M713 100 L720 90 L727 100 M713 210 L720 220 L727 210',C.d,1.8)+txt(742,145,'感应电压',C.d,15,'start')+txt(742,166,'有电压，Isec = 0',C.mut,14,'start')+txt(785,269,'虚线仅表示测量电压，不是连接导线',C.mut,12);}
+ else{s+=line(650,85,650,135)+line(650,175,650,225)+resistor(650,135)+txt(674,153,'RL',C.ink,13,'start')+txt(674,170,'50 Ω',C.mut,12,'start')+dot(650,85,C.p,4)+dot(650,225,C.n,4);}
+ if(biased){s+=path('M425 155 H510 V166',C.cm)+`<circle cx="510" cy="179" r="13" fill="white" stroke="${C.cm}" stroke-width="2"/>`+txt(510,184,'+',C.cm,16)+ground(510,192)+txt(535,176,'VCM',C.cm,12,'start')+txt(535,194,f(B)+' V',C.cm,12,'start');}
+ else{s+=`<circle cx="425" cy="155" r="3.5" fill="white" stroke="${C.cm}" stroke-width="1.5"/>`+txt(435,145,'CT 悬空',C.cm,12,'start');}
+ if(one)s+=ground(650,225)+txt(740,248,'N = 0 V',C.cm,14);
+ if(sym){s+=path('M755 85 V109 M755 131 V179 M755 201 V225',C.cm)+resistor(755,109,22,C.cm)+resistor(755,179,22,C.cm)+dot(755,155,C.cm,4)+line(755,155,790,155,C.cm)+ground(790,155)+txt(770,119,'1 kΩ',C.cm,12,'start')+txt(770,193,'1 kΩ',C.cm,12,'start');}
+ if(adc){s+=box(825,67,144,176,'#f0f6ff')+txt(839,91,'+',C.p,20)+txt(839,230,'−',C.n,20)+txt(897,103,'差分 ADC',C.ink,15,'middle','bold')+txt(897,133,ac.track?'跟踪 · 开关闭合':'保持 · 开关断开',ac.track?C.p:C.cm,13)+txt(897,156,'电容差 '+f(ac.held)+' V',C.d,13)+txt(897,182,'最近 8 位输出',C.mut,12)+txt(897,208,sampleCode,pinOK?C.d:'#a44515',23,'middle','bold')+txt(897,260,'内部动画见下方 ↓',C.mut,12);
+ if(ac.track&&Math.abs(ac.ip)>.002){const d=Math.sign(ac.ip);s+=arrow(755,85,d,0,'#e68a00',15)+arrow(755,225,-d,0,'#e68a00',15);}s+=txt(740,115,'I采样 '+f(ac.ip)+' mA','#a7650c',12)+txt(740,206,'I采样 '+f(ac.in)+' mA','#a7650c',12);}
+ else if(load&&!sym&&!one)s+=txt(820,148,mode===1?'回路独立闭合':floating?'共模未确定':'共模已固定',C.ink,15)+txt(820,169,mode===1?'不需要经过地':floating?'对地位置可改变':'不承载理想差分回流',C.cm,13);
+ s+=flow(primary,q.ip,ipLoadPeak,imPeak,'#e68a00',adc?r*CS*2*Math.PI*F*(ac.hp-B)*1000:0,adc?r*peakD/RS*1000:0);
+ if(load)s+=flow(secondary,q.il,rlPeak,0,C.i);
+ if(sym)s+=flow(symLoop,q.ig,symPeak,0,'#7855c7');
+ if(Math.abs(q.ip)>.0001){const dir=Math.sign(q.ip);s+=arrow(190,85,dir,0,'#e68a00')+arrow(190,225,-dir,0,'#e68a00');}
+ if(load&&Math.abs(q.il)>.0001){const dir=Math.sign(q.il);s+=arrow(580,85,dir,0,C.i)+arrow(580,225,-dir,0,C.i)+arrow(650,155,0,dir,C.i);}
+ s+=txt(170,307,(open?'初级励磁电流 ':'初级总电流 ')+f(q.ip)+' mA','#e68a00',15)+txt(690,307,open?'次级电流 0.00 mA（开路）':'RL 电流 '+f(q.il)+' mA',C.i,15);
+ s+=txt(500,334,open?'次级有感应电压，但没有导电闭合回路':Math.abs(q.il)<.0001?'次级过零：RL 瞬时电流为零':q.il>0?'正半周：P → RL → N → 绕组':'负半周：N → RL → P → 绕组',C.i,15,'middle','bold');
+ s+=txt(500,358,open?'橙色粒子表示励磁电流，磁通变化率决定次级感应电压':adc?'初级总电流 = 励磁电流 + n × (RL 电流 + P 端采样电流)；蓝色粒子仅示意 RL 分量':'初级总电流 = 励磁电流 + 反射负载电流；两个绕组的导电回路彼此独立',C.mut,12);
+ $('circuit').innerHTML=s;
+ $('legend').innerHTML=`<span style="color:#e68a00">● ${open?'初级励磁电流':'初级总电流'}</span><span style="color:${C.i}">● ${open?'次级：无电流':'次级 RL 电流'}</span><span style="color:${C.cm}">● ${biased?'共模偏置（理想平衡无交流电流）':sym?'对称接地支路电流':'次级参考 / 抽头'}</span>`+(adc?'<span style="color:#a7650c">→ ADC 充放电支路（放大图见下方）</span>':'');
+ // Stage-specific numerical information.
+ let metrics=open?[['单端 Vin',q.v,C.in,'V'],['归一化磁通 Φ',q.phi,C.in,''],['励磁电流 Im',q.im,C.in,'mA'],['次级感应电压 P−N',q.d,C.d,'V'],['次级电流 Is',0,C.i,'mA']]:mode===1?[['单端 Vin',q.v,C.in,'V'],['差分 P−N',q.d,C.d,'V'],['励磁电流 Im',q.im,C.in,'mA'],['初级总电流 Ip',q.ip,C.in,'mA'],['负载电流 IRL',q.il,C.i,'mA']]:[['单端 Vin',q.v,C.in,'V'],['P 对地',known?q.p:null,C.p,'V',floating?'示例 '+f(q.p)+' V':''],['N 对地',known?q.n:null,C.n,'V',floating?'示例 '+f(q.n)+' V':''],['差分 P−N',q.d,C.d,'V'],['共模 (P+N)/2',known?q.c:null,C.cm,'V',floating?'示例 '+f(q.c)+' V':'']];
+ if(adc)metrics.push(['ADC 最近样点',code,C.d,'',code===null?'引脚越界或设置无效':'8 位有符号代码'+(clip?'（过量程截断）':'')]);
+ $('metricHeading').textContent=open?'感应电压与励磁电流':mode===1?'闭合回路的电压与电流':'实时电压实验';
+ $('metrics').innerHTML=metrics.map(([l,v,c,u='',sub=''])=>`<div>${l}<b style="color:${c}">${v===null?(adc&&l.startsWith('ADC')?'—':'未定'):adc&&l.startsWith('ADC')?sampleCode:f(v)+(u?' '+u:'')}</b>${sub?'<small>'+sub+'</small>':''}</div>`).join('');
+ $('metricNote').textContent=open?'改变 Vpp 或匝数比，可以改变次级开路电压；次级电流始终为零。':mode===1?'负载电流 IRL = Vdiff / 50 Ω；初级反射负载电流为 n × Is。':floating?'P、N 的对地数值仅为一种悬浮示例，不能当作真实测量值。':biased?adc?'比较输入差分、电容差分和数字码；保持阶段电容电压与数字码不再跟随 Vin。':'试着暂停后只改变 VCM，观察差分电压是否改变。':'注意：差分存在并不意味着两端对地交流幅度对称。';
+ // Left-side teaching visualization: open voltage, current loop, then actual voltage space.
+ let l='';
+ if(open){$('levelHeading').textContent='开路也有感应电压';const yy=130,hh=60*q.d/Math.max(peakD,.1);l+=box(26,30,428,78)+txt(240,54,'初级磁通正在变化',C.in,15)+txt(240,82,'Φ / Φpeak = '+f(q.phi)+'     Im = '+f(q.im)+' mA',C.in,16)+line(240,108,240,124,C.mut,2)+path('M234 118 L240 126 L246 118',C.mut,2)+box(26,126,428,178)+txt(240,151,'次级两端电压差（与地无关）',C.d,14)+line(120,221+hh/2,360,221-hh/2,C.ink,4)+dot(120,221+hh/2,C.n,7)+dot(360,221-hh/2,C.p,7)+txt(120,211+hh/2,'N',C.n,14)+txt(360,211-hh/2,'P',C.p,14)+txt(240,286,'P − N = '+f(q.d)+' V    Is = 0',C.d,17,'middle','bold');$('levelNote').textContent='次级开路没有负载电流，但电磁感应依然存在；两端电压差取决于磁通变化率。';$('formula').innerHTML='Vin = Np · dΦ/dt<br>Vdiff = (Ns / Np) · Vin<br>Im = ∫Vin dt / Lm（稳态，无直流分量）';}
+ else if(mode===1){$('levelHeading').textContent='次级电流的闭合路径';l+=box(35,35,410,245)+path('M115 85 H345 V125 M345 185 V225 H115',C.ink,2.5)+path('M115 85'+Array.from({length:8},()=> ' a8.75 8.75 0 0 0 0 17.5').join(''),C.ink,2.5)+resistor(345,125,60)+txt(367,159,'50 Ω',C.ink,14,'start')+txt(115,73,'P',C.p,16)+txt(115,246,'N',C.n,16);const loop='M115 85 H345 V225 H115'+loopBack+' Z';l+=flow(loop,q.il,rlPeak,0,C.i);if(Math.abs(q.il)>.0001){const d=Math.sign(q.il);l+=arrow(235,85,d,0,C.i)+arrow(235,225,-d,0,C.i)+arrow(345,155,0,d,C.i);}l+=txt(230,148,'P − N = '+f(q.d)+' V',C.d,17)+txt(230,174,'I = '+f(q.il)+' mA',C.i,17)+txt(240,267,'无地线也能形成电流回路',C.mut,13)+txt(240,309,'对地电压：仍未确定',C.cm,15);$('levelNote').textContent='次级电流从绕组经过负载再返回绕组；它不是从初级穿过磁芯流过来的。';$('formula').innerHTML='IRL = Vdiff / RL<br>Ip,load = n · Is<br>Zpri = RL / n² = '+f(R/(r*r))+' Ω（理想反射负载）';}
+ else{$('levelHeading').textContent='电压空间：相对地的位置';const min=Math.min(-1,Math.floor(floating?.1-peakD/2:one?-peakD:biased?B-peakD/2:-peakD/2)),max=Math.max(3,Math.ceil(floating?2.5+peakD/2:one?peakD:biased?B+peakD/2:peakD/2));const Y=v=>278-(v-min)/(max-min)*238;for(let i=min;i<=max;i++)l+=line(48,Y(i),455,Y(i),i===0?'#9aabbf':C.grid,i===0?1.5:1,i===0?'4 3':'')+txt(40,Y(i)+4,i+' V',C.mut,11,'end');if(floating){for(const c of [.1,2.5])l+=line(105,Y(c-q.d/2),390,Y(c+q.d/2),C.cm,1.4,'5 5');l+=txt(245,20,'悬浮：支点可整体上下移动（示例）',C.cm,14);}
+ l+=line(245,Y(0),245,Y(q.c),C.cm,2,'4 4')+line(105,Y(q.n),390,Y(q.p),C.ink,4)+dot(105,Y(q.n),C.n,8)+dot(390,Y(q.p),C.p,8)+dot(245,Y(q.c),C.cm,7)+txt(105,Y(q.n)-13,'N '+f(q.n)+' V',C.n,13)+txt(390,Y(q.p)-13,'P '+f(q.p)+' V',C.p,13)+txt(245,Y(q.c)-19,(floating?'示例 VCM ':'VCM ')+f(q.c)+' V',C.cm,13);l+=txt(240,310,'差分 '+f(q.d)+' V'+(floating?' · 共模未定':''),C.d,15,'middle','bold');$('levelNote').textContent=floating?'支点上下漂移时，两端高度差仍由瞬时差分决定；虚线表示其他可能的参考位置。':one?'N 端保持在地电位；跷跷板的支点跟随信号上下变化。':sym?'两端围绕 0 V 摆动，平衡差分仍然可能出现负的对地电压。':'支点固定在 VCM，两端围绕中点反相摆动。改变 VCM 只移动整体高度。';$('formula').innerHTML=one?'P = Vdiff，N = 0<br>VCM = Vdiff / 2（随时间变化）': 'P = VCM + Vdiff / 2<br>N = VCM − Vdiff / 2<br>Vdiff = P − N';if(adc)$('formula').innerHTML+='<br>最近样点：'+f(sample.d)+' V → '+sampleCode;}
+ $('levels').innerHTML=l;
+ // All scopes use continuous 2.5-cycle time history and one synchronized current-time cursor.
+ $('waveHeading').textContent=open?'同步波形：磁通与感应电压':mode===1?'同步波形：负载电压与电流':'同步波形：同一时刻的四种电压';
+ const L=52,X=472,HIST=900,start=absolutePhase-HIST,x=a=>L+(a-start)/HIST*(X-L),times=Array.from({length:301},(_,i)=>start+i*HIST/300);
+ let w='';const roundScale=v=>Math.max(.1,Math.ceil(v*10)/10),sa=roundScale(A),sd=roundScale(peakD),si=roundScale(rlPeak),sm=roundScale(imPeak),sp=roundScale(Math.hypot(ipLoadPeak,imPeak));
+ function band(label,color,top,bottom,min,max,ticks,keys,unit='V',samples=false){const y=v=>bottom-(v-min)/(max-min)*(bottom-top);let b=txt(L,top-12,label,color,14,'start');for(const t of ticks)b+=line(L,y(t),X,y(t),Math.abs(t)<1e-10?'#a9b8ca':C.grid,t===0?1.4:1)+txt(L-7,y(t)+4,Number(t.toFixed(2))+(unit?' '+unit:''),C.ink,10,'end');for(let i=0;i<=5;i++)b+=line(L+i*(X-L)/5,top,L+i*(X-L)/5,bottom,C.grid,.8);
+ for(const [key,col,dash] of keys){const d=times.map((a,i)=>(i?'L':'M')+x(a).toFixed(2)+' '+y(val(a)[key]).toFixed(2)).join(' ');b+=path(d,col,dash?1.9:2.6,dash?'7 4':'');}if(samples){for(let a=Math.ceil((start-TRACK)/PERIOD)*PERIOD+TRACK;a<=absolutePhase+1e-9;a+=PERIOD)b+=`<circle cx="${x(a)}" cy="${y(val(a).d)}" r="3" fill="white" stroke="${C.d}" stroke-width="1.6"/>`;}
+ b+=line(X,top,X,bottom,C.ink,1,'4 3');for(const [key,col] of keys)b+=`<circle cx="${X}" cy="${y(q[key])}" r="4.2" fill="${col}" stroke="white" stroke-width="1.2"/>`;return b;}
+ function single(title,col,t,b,scale,key,unit='V',samples=false){return band(title,col,t,b,-scale,scale,[-scale,0,scale],[[key,col,false]],unit,samples)}
+ if(open||mode===1){$('waves').setAttribute('viewBox','0 0 500 480');w+=single('① 初级 Vin',C.in,32,98,sa,'v');if(open){w+=single('② 磁通 Φ（归一化）',C.im,145,211,1,'phi','');w+=single('③ 励磁电流 Im',C.in,258,324,sm,'im','mA');w+=single('④ 次级感应电压 P−N（Is = 0）',C.d,371,437,sd,'d');}else{w+=single('② 次级差分 Vdiff',C.d,145,211,sd,'d');w+=single('③ 次级 RL 电流',C.i,258,324,si,'il','mA');w+=single('④ 初级总电流 Ip',C.in,371,437,sp,'ip','mA');}for(let i=0;i<=5;i++)w+=txt(L+i*(X-L)/5,456,i===5?'当前':((i-5)/2)+'T',C.ink,10);w+=txt((L+X)/2,475,'滚动时间轴（T = 一个信号周期）',C.mut,11);$('waveHelp').textContent=open?'观察 Vin 与 Φ 相差 90°；磁通为零时，磁通变化率可以最大，感应电压也最大。':'在纯电阻负载下，Vdiff 与 IRL 同相；初级总电流还包含滞后 90° 的励磁电流。';}
+ else{$('waves').setAttribute('viewBox','0 0 500 592');const vMin=Math.min(-1,Math.floor(floating?.1-peakD/2:one?-peakD:biased?B-peakD/2:-peakD/2)),vMax=Math.max(3,Math.ceil(floating?2.5+peakD/2:one?peakD:biased?B+peakD/2:peakD/2));const ticks=Array.from({length:vMax-vMin+1},(_,i)=>vMin+i);const cMin=Math.min(0,one?-peakD/2:0),cMax=Math.max(3,one?peakD/2:biased?B:2.5);const cTicks=Array.from({length:Math.floor(cMax)-Math.ceil(cMin)+1},(_,i)=>Math.ceil(cMin)+i);
+ w+=single('① 初级 Vin',C.in,33,100,sa,'v');w+=box(4,115,489,240,'#f5f8fc');w+=band('② P / N 对地电压'+(floating?'（悬浮示例）':''),C.ink,166,340,vMin,vMax,ticks,[['c',C.cm,true],['p',C.p,false],['n',C.n,false]]);w+=line(54,130,72,130,C.p,3)+txt(78,134,'P 对地',C.p,11,'start')+line(150,130,168,130,C.n,3)+txt(174,134,'N 对地',C.n,11,'start')+line(254,130,274,130,C.cm,2,'5 3')+txt(280,134,floating?'共模（示例）':'共模',C.cm,11,'start');w+=single('③ 差分 Vdiff = P − N'+(adc?' · ○ 采样点':''),C.d,383,450,sd,'d','V',adc);w+=band('④ 共模 VCM = (P + N) / 2'+(floating?'（示例）':''),C.cm,484,553,cMin,cMax,cTicks,[['c',C.cm,true]]);for(let i=0;i<=5;i++)w+=txt(L+i*(X-L)/5,571,i===5?'当前':((i-5)/2)+'T',C.ink,10);w+=txt((L+X)/2,589,'滚动时间轴（T = 一个信号周期）',C.mut,11);$('waveHelp').textContent=floating?'紫色虚线是示例共模，P、N 整体漂移，但差分波形稳定。最右侧是当前时刻；实际悬浮共模未定。':adc?'空心圆表示跟踪结束的采样沿处的输入电压；实际量化的是电容保持电压（见上方放大实验）。':'所有场景采用同一滚动时间轴。比较 P/N、差分和共模波形；调整参考不改变理想差分幅度。';}
+ $('waves').innerHTML=w;
+ if(adc){drawADC(ac,model,peakD,fs,lo,hi,valid);const pp=2*peakD,low=B-peakD/2,high=B+peakD/2,rangeOK=valid&&low>=lo-1e-10&&high<=hi+1e-10,ampOK=valid&&pp<=fs+1e-10;$('check').innerHTML=valid?`差分峰峰值 <b>${f(pp)} Vppd</b>　满量程利用率 <b>${Math.round(pp/fs*100)}%</b>　引脚全周期范围 <b>${f(low)} ~ ${f(high)} V</b><br><b class="${rangeOK&&ampOK?'ok':'warn'}">${rangeOK&&ampOK?'满足示例差分幅度及引脚范围限制（仍需核对实际器件共模要求）':(!rangeOK?'引脚电压可能越界；':'')+(!ampOK?'差分幅度超满量程。':'')}</b><br>最近采样沿输入：${f(sample.pinD)} V；电容保持差分：${f(sample.d)} V → ${sampleCode}${clip&&pinOK?'（示例量化饱和）':''}${!pinOK?'（引脚越界，不预测代码）':''}`:'<b class="warn">请设置有效的正满量程和引脚上下限（上限大于下限）。</b>';}
+}
+function drawADC(ac,model,peak,fs,lo,hi,valid){
+ const orange='#e68a00',green='#087b68', purple=C.cm,stat=ac.track?green:purple,code=ac.sample.code;
+ $('adcState').className='adcState '+(ac.track?'track':'hold');$('adcState').textContent=ac.track?'TRACK · 跟踪（开关闭合）':'HOLD · 保持（开关断开）';
+ $('clockPhase').textContent='当前采样时钟窗口：'+ac.u.toFixed(1)+'° / 45°；'+(ac.track?'高电平（跟踪）':'低电平（保持）');
+ let d=box(12,12,976,340,'#f8fafc')+box(22,49,486,288,'#ffffff')+box(520,49,184,288,'#ffffff')+box(716,49,262,288,'#ffffff');
+ d+=txt(42,34,'差分输入 / 采样开关 / 电容',C.ink,15,'start','bold')+txt(612,34,'差分读出',C.ink,15,'middle','bold')+txt(847,34,'量化与数字输出',C.ink,15,'middle','bold');
+ d+=txt(260,73,'CLK = '+(ac.track?'1 · 两路闭合':'0 · 两路断开'),stat,14,'middle','bold');
+ function branch(y,letter,v,h,I,col){
+   const on=ac.track, active=on&&Math.abs(I)>.0005,dir=Math.sign(I),wire='M43 '+y+' H136 H192 H300 V'+(y+41);
+   let b=txt(43,y-16,'VIN_'+letter+' = '+f(v)+' V',col,14,'start','bold')+path(`M43 ${y} H136 M192 ${y} H217 M267 ${y} H300 V${y+41}`,col,2.3);
+   b+=`<rect x="217" y="${y-6}" width="50" height="12" fill="white" stroke="${C.ink}" stroke-width="1.6"/>`+txt(242,y-13,'Ron',C.mut,10);
+   b+=dot(136,y,C.ink,3.5)+dot(192,y,C.ink,3.5)+line(136,y,192,on?y:y-22,on?green:purple,3)+txt(164,y+23,on?'闭合':'断开',stat,12);
+   b+=line(284,y+41,316,y+41,C.ink,2.5)+line(284,y+50,316,y+50,C.ink,2.5)+line(300,y+50,300,y+63,C.ink,1.7)+ground(300,y+63)+dot(300,y,col,4);
+   b+=txt(325,y+37,'C'+letter+' = 100 pF',C.mut,11,'start')+txt(325,y+55,'VC'+letter+' = '+f(h)+' V',purple,13,'start','bold');
+   // Charge visual relative to ground: signed plate charge (not literal movement through the dielectric).
+   const max=Math.max(3,Math.abs(h),Math.abs(lo||0),Math.abs(hi||0)),bw=100*Math.min(1,Math.abs(h)/max);
+   b+=`<rect x="327" y="${y+64}" width="100" height="7" rx="3.5" fill="#e6e9f0"/><rect x="327" y="${y+64}" width="${bw}" height="7" rx="3.5" fill="${col}" opacity=".7"/>`+txt(327,y+86,'Q 上极板 '+(h>=0?'+':'')+f(h*CS*1e12)+' pC',C.mut,11,'start');
+   b+=txt(43,y+43,'I'+letter+' = '+(I>0?'+':'')+f(I)+' mA',active?'#a7650c':C.mut,13,'start','bold')+txt(43,y+60,!on?'隔离 · 电流为 0':Math.abs(I)<.0005?'电容电压接近输入':I>0?'电流流向上极板':'电流流出上极板',active?'#a7650c':C.mut,11,'start');
+   if(active){const {el,L}=geom(wire);const strength=Math.min(1,Math.abs(I)/Math.max(.05,peak/RS*1000*.45));const off=115*(h-ac.p+ac.d/2)/Math.max(peak/2,.05);for(let j=0;j<9;j++){const pos=((j*L/9+off)%L+L)%L,pt=el.getPointAtLength(pos);b+=`<circle cx="${pt.x}" cy="${pt.y}" r="${2.7+1.5*strength}" fill="${orange}" stroke="white" stroke-width=".8" opacity="${.55+.45*strength}"/>`;}b+=arrow(88,y,dir,0,orange,17)+arrow(300,y+24,0,dir,orange,10);}
+   return b;
+ }
+ d+=branch(102,'P',ac.p,ac.hp,ac.ip,C.p)+branch(245,'N',ac.n,ac.hn,ac.in,C.n);
+ // High-impedance sense path: never implies charge flows through readout.
+ d+=path('M300 102 H535 V145 H550',C.p,1.7)+path('M300 245 H535 V221 H550',C.n,1.7)+path('M550 122 V244 L680 183 Z',C.ink,2)+txt(565,151,'+',C.p,18)+txt(565,226,'−',C.n,18)+txt(597,176,'求差',C.d,15)+txt(601,198,'VC_P − VC_N',C.d,11)+txt(612,280,'高阻读出',C.mut,12)+txt(612,303,f(ac.held)+' V',purple,20,'middle','bold');
+ d+=line(680,183,727,183,purple,2)+arrow(706,183,1,0,purple,12)+box(738,79,218,243,'#f2f6fe')+txt(847,105,'采样沿：跟踪 → 保持',C.ink,13,'middle','bold')+txt(847,129,'锁存电容差分',C.mut,12)+txt(847,152,f(ac.sample.d)+' V',purple,21,'middle','bold')+line(780,165,914,165,C.grid,1)+txt(847,187,'8 位有符号数字码',C.d,13)+txt(847,224,codeText(code),code===null?'#a44515':C.d,34,'middle','bold')+txt(847,248,code===null?'越界或设置无效':ac.sample.clip?'差分过量程 · 饱和':'保持至下一次采样沿',code===null||ac.sample.clip?'#a44515':C.mut,12);
+ if(code!==null){const bits=(code&255).toString(2).padStart(8,'0');for(let i=0;i<8;i++){const x=754+i*23;d+=`<rect x="${x}" y="265" width="20" height="25" rx="3" fill="${bits[i]==='1'?C.d:'#e1e8f3'}"/>`+txt(x+10,282,bits[i],bits[i]==='1'?'white':C.mut,14);}}d+=txt(847,308,'二进制补码（教学）',C.mut,11);
+ $('adcInside').innerHTML=d;
+ $('adcGuide').innerHTML=ac.track?'<strong>跟踪：</strong> 两路开关同时闭合，输入与电容之间的电压差决定电流方向。电容正在跟随输入；数字码仍是上一次采样沿的结果。':'<strong>保持：</strong> 两路开关同时断开，采样电流归零。电容电压保持，输入仍在变化；ADC 已锁存此差分值并保持数字码。';
+ $('adcNumbers').innerHTML=[['当前输入差分',f(ac.d)+' V',C.d],['电容差分',f(ac.held)+' V',purple],['P 端采样电流',f(ac.ip)+' mA','#a7650c'],['N 端采样电流',f(ac.in)+' mA','#a7650c'],['最近采样沿误差',f((ac.sample.d-ac.sample.pinD)*1000)+' mV',purple]].map(([a,b,c])=>`<div>${a}<b style="color:${c}">${b}</b></div>`).join('');
+ // Synchronized rolling detail: four clock periods. Exact switching events included in plot.
+ const L=84,X=970,span=180,end=absolutePhase,start=end-span,x=a=>L+(a-start)/span*(X-L),ys=(v,min,max,top,bottom)=>bottom-(v-min)/(max-min)*(bottom-top);
+ let a=box(8,9,984,406,'#ffffff');const windows=[];for(let t=Math.floor(start/PERIOD)*PERIOD;t<end;t+=PERIOD){const l=Math.max(start,t),r=Math.min(end,t+TRACK);if(r>l)windows.push([l,r]);}
+ for(const [l,r] of windows)a+=`<rect x="${x(l)}" y="32" width="${x(r)-x(l)}" height="364" fill="#e9f5f2"/>`;
+ const samples=Array.from({length:361},(_,i)=>start+span*i/360);for(let t=Math.floor(start/PERIOD)*PERIOD;t<=end+PERIOD;t+=PERIOD){for(const b of [t,t+TRACK]){if(b>start&&b<end){samples.push(b-1e-6,b);}}if(t+TRACK>=start&&t+TRACK<=end)a+=line(x(t+TRACK),32,x(t+TRACK),396,'#8798ad',1,'4 4');}samples.sort((a,b)=>a-b);const values=samples.map(t=>[t,model.at(t)]);
+ function axis(title,col,top,bottom,min,max,ticks,unit=''){let z=txt(L,top-8,title,col,14,'start','bold');for(const v of ticks){const y=ys(v,min,max,top,bottom);z+=line(L,y,X,y,Math.abs(v)<1e-10?'#b8c6d6':C.grid,1)+txt(L-8,y+4,Number(v.toFixed(2))+(unit?' '+unit:''),C.mut,10,'end');}return z;}
+ function trace(fn,col,top,bottom,min,max,width=2.2,dash=''){let d='',prev=false;for(const [t,m] of values){const v=fn(m);if(v===null||!Number.isFinite(v)){prev=false;continue;}d+=(prev?'L':'M')+x(t).toFixed(3)+' '+ys(v,min,max,top,bottom).toFixed(3);prev=true;}return path(d,col,width,dash);}
+ a+=axis('① 采样时钟 CLK：高电平跟踪 / 低电平保持',green,38,76,0,1,[0,1]);a+=trace(m=>m.track?1:0,green,38,76,0,1,2.4);
+ const vd=Math.max(.1,Math.ceil(peak*10)/10);a+=axis('② 连续输入 Vdiff 与电容差分 VC_P−VC_N',C.d,117,194,-vd,vd,[-vd,0,vd],'V')+trace(m=>m.d,C.d,117,194,-vd,vd,2.1,'6 4')+trace(m=>m.held,purple,117,194,-vd,vd,2.7)+txt(X-5,108,'蓝虚线：输入  /  紫实线：电容',purple,11,'end');
+ for(let t=Math.ceil((start-TRACK)/PERIOD)*PERIOD+TRACK;t<=end+1e-8;t+=PERIOD){if(t>=start){const v=model.sampleAt(t).d;a+=`<circle cx="${x(t)}" cy="${ys(v,-vd,vd,117,194)}" r="4" fill="white" stroke="${purple}" stroke-width="1.8"/>`;}}
+ let pk=0;for(let i=0;i<720;i++)pk=Math.max(pk,Math.abs(model.at(i*.5).ip));const is=Math.max(.1,Math.ceil(pk*10)/10);
+ a+=axis('③ ADC 采样电流（开关断开时为 0）',C.ink,232,299,-is,is,[-is,0,is],'mA')+trace(m=>m.ip,C.p,232,299,-is,is,2.3)+trace(m=>m.in,C.n,232,299,-is,is,2.1,'4 3')+txt(X-5,223,'青：P 端  /  粉：N 端',C.mut,11,'end');
+ a+=axis('④ 数字输出：每次采样沿更新，其他时间保持',C.d,339,392,-128,127,[-128,0,127])+trace(m=>m.sample.code,C.d,339,392,-128,127,2.6);if(code!==null)a+=dot(X,ys(code,-128,127,339,392),C.d,4);
+ a+=line(X,32,X,396,C.ink,1.5,'3 3')+txt(X,26,'当前',C.ink,11,'end');for(let j=0;j<=4;j++)a+=txt(L+j*(X-L)/4,410,j===4?'当前':(j-4)+' Tclk',C.mut,11,j===0?'start':j===4?'end':'middle');
+ $('adcScope').innerHTML=a;
+}
+
+function tick(t){if(playing&&last){const advance=Math.min(t-last,60)*+$('speed').value/1000;absolutePhase+=advance;phase=(phase+advance)%360;}last=t;if(playing&&t-lastDraw>30){draw();lastDraw=t}requestAnimationFrame(tick)}
+draw();requestAnimationFrame(tick);
+</script></body></html>

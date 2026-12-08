@@ -1054,6 +1054,16 @@
       save();
       localStorage.setItem('homebase-tools-v2', 'done');
     }
+    if (localStorage.getItem('homebase-knowledge-v1')) {
+      const addedCategory = data.findIndex(category =>
+        category.id === 'knowledge' && category.name === '知识库' && category.links.length === 0);
+      if (addedCategory >= 0 && data.length > 1) {
+        data.splice(addedCategory, 1);
+        if (active === 'knowledge') active = data[0].id;
+        save();
+      }
+      localStorage.removeItem('homebase-knowledge-v1');
+    }
     const workbenchTools = {
       adc: {
         name:'ADC 采样示意', summary:'采样率 / 信号频率 / 采样点',
@@ -1061,8 +1071,13 @@
       },
       jesd204b: {
         name:'JESD204B', summary:'原理演示与参数计算',
-        href:'./JESD204B原理演示与参数计算.html',
+        href:'./knowledge/JESD204B原理演示与参数计算.html',
         icon:'<rect x="2" y="6" width="4" height="12" rx="1"/><rect x="18" y="6" width="4" height="12" rx="1"/><path d="M6 9h10m-2-2 2 2-2 2M6 15h10m-2-2 2 2-2 2"/>'
+      },
+      balun: {
+        name:'巴伦与 ADC', summary:'六步原理实验室 · 采样增强版',
+        href:'./knowledge/Balun_ADC_六步原理实验室_采样增强版.html', embed:true,
+        icon:'<path d="M2 12h5m10-5h5m-5 10h5M10 5v14m4-14v14"/><path d="M7 7c3 0 3 3 0 3s3 3 0 3 3 3 0 4m10-10c-3 0-3 3 0 3s-3 3 0 3-3 3 0 4"/>'
       },
       pcie: {
         name:'PCIe 带宽计算', summary:'代际 / 通道数 / 理论带宽',
@@ -1704,7 +1719,8 @@
       }
     }
     function openLocalTool(event, key) {
-      if (window.location.protocol !== 'file:' || event.button !== 0 || event.ctrlKey ||
+      const tool = workbenchTools[key];
+      if ((!tool?.embed && window.location.protocol !== 'file:') || event.button !== 0 || event.ctrlKey ||
           event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       window.history.pushState({...window.history.state, homebaseLocalTool:key}, '');
